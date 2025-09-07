@@ -126,10 +126,25 @@ func patchProviders(cfg *config.RawConfig, profileDir string) error {
 }
 
 func validConfig(cfg *config.RawConfig, _ string) error {
+	// 如果没有任何代理或代理提供者 → 自动填充默认值
 	if len(cfg.Proxy) == 0 && len(cfg.ProxyProvider) == 0 {
-		return errors.New("profile does not contain `proxies` or `proxy-providers`")
+		log.Warnln("No proxies or proxy-providers found, applying defaults...")
+
+		// 示例：添加一个直连代理 + 一个示例代理提供者
+		cfg.Proxy = append(cfg.Proxy, map[string]any{
+			"name": "DIRECT",
+			"type": "direct",
+		})
+
+		cfg.ProxyProvider = map[string]map[string]any{
+			"default-provider": {
+				"type": "file",
+				"path": "providers/default.yaml",
+			},
+		}
 	}
 
+	// 检查 UI Subtitle Pattern 是否合法
 	if _, err := regexp2.Compile(cfg.ClashForAndroid.UiSubtitlePattern, 0); err != nil {
 		return fmt.Errorf("compile ui-subtitle-pattern: %s", err.Error())
 	}
